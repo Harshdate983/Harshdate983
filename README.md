@@ -21,11 +21,11 @@ I turn ideas into secure, practical full-stack and AI-powered applications.
 
 ## Contributions
 
-A 3D city of my real GitHub contribution calendar: every active day becomes a tower, taller and warmer with more commits, and a fish swims the empty days — eating the golden snack orbs as it passes.
+A 3D city of my real GitHub contribution calendar: every active day becomes a tower, taller and warmer with more contributions, and a fish swims the empty days — eating the golden snack orbs as it passes. A GitHub Action rebuilds the skyline every morning from my public calendar.
 
-![Contribution city — 3D isometric towers for 103 contributions across 26 active days, with a fish eating empty days](./assets/contribution-city.svg?v=1)
+![Contribution city — 3D isometric towers for active days, with a fish eating empty days](./assets/contribution-city.svg?v=1)
 
-Snapshot 19 Dec 2026 · 14 Dec 2025 – 19 Dec 2026: **103 contributions**, **26 active days**, **345 empty days** and **53 weeks** parsed from my public calendar (peak 12 on 7 Jul 2026).
+Hover any tower in the [interactive city](https://harshdate983.github.io/Harshdate983/city.html) to see that day's date and contribution count. The image above always shows the latest snapshot.
 
 ## Verified snapshot
 

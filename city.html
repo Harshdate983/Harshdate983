@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribution City · Harsh Date</title>
+<meta name="description" content="Interactive 3D contribution city: hover any tower to see the day and contribution count.">
+<style>
+  :root { color-scheme: dark; --bg:#080713; --card:#0f0e22; --line:rgba(141,132,255,.28); --blue:#2bd9ff; --pink:#ff4f8b; --gold:#ffd166; --text:#f6f3ff; --muted:#b9b4d6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif; background:
+      radial-gradient(60rem 36rem at 12% -8%, rgba(43,217,255,.16), transparent 60%),
+      radial-gradient(52rem 34rem at 96% 108%, rgba(255,79,139,.15), transparent 60%), var(--bg); min-height: 100vh; }
+  main { width: min(1160px, 100% - 32px); margin: 0 auto; padding: 34px 0 46px; }
+  .eyebrow { margin: 0 0 10px; font: 600 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 2.6px; color: var(--blue); text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.04; letter-spacing: -1.2px; font-weight: 700; }
+  .sub { margin: 12px 0 0; max-width: 64ch; color: var(--muted); font-size: clamp(15px, 2vw, 17px); line-height: 1.55; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(15,14,34,.7); font: 500 12px/1 ui-monospace, ui-monospace, Menlo, Consolas, monospace; letter-spacing: .4px; color: var(--muted); }
+  .chip i { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg, #b3f3ff, #2bd9ff); }
+  .chip.v i { background: linear-gradient(135deg, #d0ccff, #8d84ff); }
+  .chip.p i { background: linear-gradient(135deg, #ffb6cd, #ff4f8b); }
+  .chip.g i { background: linear-gradient(135deg, #fff1c0, #ffd166); }
+  #stage { position: relative; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.45); background: #0b0a17; }
+  #stage svg { display: block; width: 100%; height: auto; }
+  #stage p { margin: 0; padding: 64px 24px; text-align: center; color: var(--muted); }
+  #stage p.err { color: #ffb6cd; padding: 48px 24px; line-height: 1.6; }
+  #stage svg g[data-date] { cursor: pointer; outline: none; transition: filter .16s ease; }
+  #stage svg g[data-date]:hover, #stage svg g[data-date]:focus-visible { filter: brightness(1.18) drop-shadow(0 0 7px rgba(255,209,102,.85)); }
+  .tip { position: fixed; z-index: 10; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s ease, transform .12s ease; padding: 10px 13px; border-radius: 13px; border: 1px solid rgba(255,209,102,.42); background: rgba(10,9,26,.95); box-shadow: 0 14px 34px rgba(0,0,0,.5); font-size: 13px; line-height: 1.3; white-space: nowrap; }
+  .tip.on { opacity: 1; transform: translateY(0); }
+  .tip strong { color: #ffe9ad; font-size: 14px; letter-spacing: .2px; }
+  .tip span { color: var(--muted); }
+  .tip .peak { color: var(--gold); font: 600 11px/1.2 ui-monospace, ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1.1px; text-transform: uppercase; }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 18px; color: #8f8ab0; font-size: 13px; line-height: 1.5; }
+  footer p { margin: 0; }
+  footer a { color: var(--text); text-decoration: none; border-bottom: 1px solid rgba(43,217,255,.5); }
+  footer a:hover { color: var(--blue); }
+  @media (pointer: coarse) { #stage svg g[data-date]:hover { filter: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Interactive · Contribution City</p>
+    <h1>Every tower is a day I shipped.</h1>
+    <p class="sub">Hover (or tap) any tower to see that day’s date and contribution count. This skyline is rebuilt from my public GitHub contribution calendar every morning by the profile’s GitHub Action.</p>
+    <div class="chips" aria-label="Tower colour key">
+      <span class="chip"><i></i>1–2 contributions</span>
+      <span class="chip v"><i></i>3–5</span>
+      <span class="chip p"><i></i>6–8</span>
+      <span class="chip g"><i></i>9+</span>
+    </div>
+  </header>
+
+  <div id="stage" aria-live="polite"><p>Loading the skyline…</p></div>
+  <div id="tip" class="tip" role="status" aria-hidden="true"></div>
+
+  <footer>
+    <p>Empty days stay as water — the fish eats the empty ones.</p>
+    <p><a href="https://github.com/Harshdate983">Back to github.com/Harshdate983</a></p>
+  </footer>
+</main>
+
+<script>
+(async () => {
+  const stage = document.getElementById('stage');
+  const tip = document.getElementById('tip');
+  try {
+    const res = await fetch('assets/contribution-city.svg?v=1', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    stage.innerHTML = await res.text();
+  } catch (err) {
+    stage.innerHTML = '<p class="err">Could not load the city image. Open this page from GitHub Pages (or serve the folder with a local web server) so the browser can fetch <code>assets/contribution-city.svg</code>.</p>';
+    return;
+  }
+
+  const svg = stage.querySelector('svg');
+  if (svg) {
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  }
+
+  const towers = [...stage.querySelectorAll('g[data-date]')];
+  if (!towers.length) return;
+
+  const maxCount = Math.max(...towers.map(g => Number(g.getAttribute('data-count')) || 0));
+  const fmt = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  };
+  const move = (x, y) => {
+    const pad = 14;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + pad, top = y + pad;
+    if (left + tw > innerWidth - 8) left = x - tw - pad;
+    if (top + th > innerHeight - 8) top = y - th - pad;
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  };
+  const show = (g, x, y) => {
+    const n = Number(g.getAttribute('data-count')) || 0;
+    const iso = g.getAttribute('data-date');
+    const peak = n === maxCount ? '<span class="peak">Peak day</span>' : '';
+    tip.innerHTML = '<strong>' + fmt(iso) + '</strong><span>' + n + ' contribution' + (n === 1 ? '' : 's') + '</span>' + peak;
+    tip.classList.add('on');
+    tip.setAttribute('aria-hidden', 'false');
+    move(x, y);
+  };
+  const hide = () => {
+    tip.classList.remove('on');
+    tip.setAttribute('aria-hidden', 'true');
+  };
+
+  for (const g of towers) {
+    const n = Number(g.getAttribute('data-count')) || 0;
+    const iso = g.getAttribute('data-date');
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', fmt(iso) + ': ' + n + ' contribution' + (n === 1 ? '' : 's'));
+    g.addEventListener('pointerenter', (e) => show(g, e.clientX, e.clientY));
+    g.addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
+    g.addEventListener('pointerleave', hide);
+    g.addEventListener('click', (e) => show(g, e.clientX, e.clientY));
+    g.addEventListener('focus', () => {
+      const r = g.getBoundingClientRect();
+      show(g, r.left + r.width / 2, r.top + 8);
+    });
+    g.addEventListener('blur', hide);
+  }
+})();
+</script>
+</body>
+</html>
